@@ -1,0 +1,3 @@
+# Needed only for build_report.py; crawl.py uses the standard library.
+python-docx>=1.1,<2
+openpyxl>=3.1,<4

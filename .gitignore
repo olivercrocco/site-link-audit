@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+.DS_Store
+# audit outputs and reports never belong in the repo
+audit/
+*.docx
+*.xlsx
+pages.jsonl
+findings.json
