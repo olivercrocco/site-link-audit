@@ -193,7 +193,7 @@ def apa_table(doc, headers: list[str], rows: list[list], widths: list[float]):
             bottom = 4 if ri == 0 else (8 if ri == last else 0)
             set_cell_border(c, top=top, bottom=bottom)
     # Word and LibreOffice size columns from the grid and table width, not only the cells
-    for gc, w in zip(t._tbl.tblGrid.findall(qn("w:gridCol")), widths):
+    for gc, w in zip(t._tbl.tblGrid.findall(qn("w:gridCol")), widths, strict=False):
         gc.set(qn("w:w"), str(int(w * 1440)))
     tblpr = t._tbl.tblPr
     tblw = tblpr.find(qn("w:tblW"))

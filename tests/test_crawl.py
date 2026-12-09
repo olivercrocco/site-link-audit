@@ -31,7 +31,18 @@ PAGES = {
 <a href="#top">Top</a>
 <a href="javascript:void(0)">JS</a>
 <a href="good.html#sec"><img alt="Pic"></a>
+<a href="dept">Department</a>
 </body></html>""",
+    # Reached through a redirect (dept -> dept/), with a root-relative link,
+    # a folder-relative link, and an analytics tag that must never be requested.
+    "dept/index.html": """<html><head><title>Dept</title>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-TEST"></script>
+<script>window.dataLayer=[];function gtag(){dataLayer.push(arguments)}gtag('config','G-TEST');</script>
+</head><body>
+<a href="/good.html">Root-relative</a>
+<a href="inner.html">Folder-relative</a>
+</body></html>""",
+    "dept/inner.html": "<html><head><title>Inner</title></head><body></body></html>",
     "good.html": '<html><head><title>Good</title></head><body><a href="index.html">Home</a></body></html>',
     "soft.html": "<html><head><title>Page Not Found | Example</title></head><body>gone</body></html>",
     "private/secret.html": "<html><head><title>Secret</title></head><body></body></html>",
@@ -207,3 +218,22 @@ def test_refused_and_challenge():
         crawl.judge(url, {**base, "status": 403, "body": "<title>Just a moment...</title>"})["verdict"] == "unconfirmed"
     )
     assert crawl.judge(url, {**base, "status": 410, "body": ""})["verdict"] == "broken"
+
+
+def test_root_relative_resolves_from_site_root(audit):
+    site, out, results = audit
+    rows = [r for r in csv.DictReader(open(out / "links.csv", encoding="utf-8")) if r["href"] == "/good.html"]
+    assert rows and all(r["target"] == site + "good.html" for r in rows)
+    assert not any("dept/good.html" in t for t in results)
+
+
+def test_relative_links_resolve_after_redirect(audit):
+    site, _, results = audit
+    assert verdict(results, site + "dept/inner.html") == "ok"
+    assert site + "inner.html" not in results
+
+
+def test_analytics_never_requested(audit):
+    _, out, results = audit
+    targets = list(results) + [r["target"] for r in csv.DictReader(open(out / "links.csv", encoding="utf-8"))]
+    assert not any("googletagmanager" in t or "google-analytics" in t for t in targets)
