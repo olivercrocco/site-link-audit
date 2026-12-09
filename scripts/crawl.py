@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """Crawl a website section and check every link on it.
 
-Standard library only. Polite by default: honors robots.txt (including
+Standard library only. It never runs a page's JavaScript, so it does not
+trigger the audited site's analytics (Google Analytics, Tag Manager, and the
+like). Links are resolved with urljoin against the page that actually loaded,
+so root-relative addresses (/dept/page.php) resolve from the site root.
+
+Polite by default: honors robots.txt (including
 Crawl-delay), waits at least --delay seconds between requests to the same
 host, sends an honest user agent, and never logs in or submits forms.
 
@@ -565,12 +570,16 @@ def main() -> int:
                 page_links = list(p.links)
                 if p.meta_refresh:
                     page_links.append({"href": p.meta_refresh, "text": "(automatic redirect)"})
-                record_links(url, rec["title"], page_links, p.base)
+                # Resolve relative links against the page that actually loaded,
+                # not the address requested: after a redirect the two can sit in
+                # different folders. Root-relative links (/x/y) are unaffected.
+                page_base = urllib.parse.urljoin(f["final_url"] or url, p.base) if p.base else (f["final_url"] or url)
+                record_links(url, rec["title"], page_links, page_base)
                 if p.noindex_follow and in_scope(final, scopes, excludes):
                     for ln in page_links:
                         if classify_href(ln["href"]) != "web":
                             continue
-                        nxt = normalize(urllib.parse.urljoin(p.base or url, html.unescape(ln["href"])))
+                        nxt = normalize(urllib.parse.urljoin(page_base, html.unescape(ln["href"])))
                         if nxt in seen or not in_scope(nxt, scopes, excludes):
                             continue
                         if re.search(
